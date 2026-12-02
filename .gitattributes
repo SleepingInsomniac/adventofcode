@@ -1,0 +1,4 @@
+.gitattributes       !filter !diff
+*/input.txt          filter=git-crypt diff=git-crypt
+*/part_*.md          filter=git-crypt diff=git-crypt
+*/part_*_answer.txt  filter=git-crypt diff=git-crypt
