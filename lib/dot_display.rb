@@ -35,15 +35,17 @@ class DotDisplay
     @bytes = Array.new(cols * rows) { 0 }
   end
 
+  def in_bounds?(x, y) = x >= 0 && x < @width && y >= 0 && y < @height
+
   def [](x, y)
-    raise "out of bounds" if x < 0 || x >= @width || y < 0 || y >= @height
+    raise "out of bounds" unless in_bounds?(x, y)
 
     byte, mask = byte_mask(x, y)
     @bytes[byte] & mask > 0
   end
 
   def []=(x, y, value)
-    raise "out of bounds" if x < 0 || x >= @width || y < 0 || y >= @height
+    raise "out of bounds" unless in_bounds?(x, y)
 
     byte, mask = byte_mask(x, y)
 
