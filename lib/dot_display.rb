@@ -26,13 +26,13 @@ class DotDisplay
     code_point.chr(Encoding::UTF_8)
   end
 
-  attr_accessor :width, :height
+  attr_reader :width, :height
   attr_reader :bytes
 
   def initialize(width, height)
     @width = width
     @height = height
-    @bytes = Array.new(@width * @height) { 0 }
+    @bytes = Array.new(cols * rows) { 0 }
   end
 
   def [](x, y)
@@ -55,15 +55,8 @@ class DotDisplay
   end
 
   def to_s
-    w = @width / 2
-    h = @height / 4
-
-    Array.new(h) do |y|
-      string = +""
-      w.times do |x|
-        string += self.class.braille_char(@bytes[y * w + x])
-      end
-      string
+    Array.new(rows) do |y|
+      Array.new(cols) { |x| self.class.braille_char(@bytes[y * cols + x]) }.join
     end.join("\n")
   end
 
@@ -76,16 +69,19 @@ class DotDisplay
   end
 
   def char_at(x, y)
-    self.class.braille_char(@bytes[(y / 4) * (@width / 2) + (x / 2)])
+    self.class.braille_char(@bytes[(y / 4) * cols + (x / 2)])
   end
 
   private
+
+  def cols = (@width + 1) / 2
+  def rows = (@height + 3) / 4
 
   def byte_mask(x, y)
     y1, y2 = y.divmod(4)
     x1, x2 = x.divmod(2)
 
-    byte = y1 * (@width / 2) + x1
+    byte = y1 * cols + x1
     bit = y2 * 2 + x2
 
     mask = 0b10000000 >> bit
