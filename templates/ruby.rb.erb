@@ -9,13 +9,11 @@ end
 
 # Tests ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-test_input = StringIO.new(<<~TEST_INPUT)
-TEST_INPUT
-
 tests = {
-  test_input => 3
+  <<~TEST_INPUT => 0,
+  TEST_INPUT
 }.each do |(input, expectation)|
-  result = solve(input)
+  result = solve(StringIO.new(input))
   unless result == expectation
     $stderr.puts <<~ERROR
       Expected: #{expectation}
