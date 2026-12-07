@@ -1,6 +1,8 @@
 class Grid
   include Enumerable
 
+  attr_reader :width, :height
+
   def initialize(width, height)
     @width, @height = width, height
     @buffer = Array.new(@width * @height) { yield }
@@ -26,5 +28,18 @@ class Grid
         yield x, y
       end
     end
+  end
+
+  def neighbors(x, y)
+    [
+      self[x - 1, y],
+      self[x + 1, y],
+      self[x, y - 1],
+      self[x, y + 1],
+    ]
+  end
+
+  def to_s
+    @buffer.each_slice(@width).map { |r| r.map { it.to_s.rjust(1, '_') }.join(", ") }.join("\n")
   end
 end
