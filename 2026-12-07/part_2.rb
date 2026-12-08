@@ -2,81 +2,94 @@
 
 # https://adventofcode.com/2026/day/7#part2
 
-# This solution doesn't work because some instructions cancel out.
-# It really needs a solver like rulp from 2025 day 10 part 2.
-# I'm happy with the improvements from part 1 so just committing as is.
-
 require "stringio"
+
+class System
+  def initialize
+    @pivots = {}
+  end
+
+  def add(terms, constant)
+    terms = terms.transform_values(&:to_r)
+    constant = constant.to_r
+
+    terms.keys.each do |name|
+      next unless (pivot = @pivots[name]) && (factor = terms.delete(name))
+
+      rest, value = pivot
+      rest.each { |other, c| terms[other] = (terms[other] || 0r) - factor * c }
+      constant -= factor * value
+    end
+    terms.reject! { |_, c| c.zero? }
+    return if terms.empty?
+
+    name, coeff = terms.first
+    rest = terms.except(name).transform_values { |c| c / coeff }
+    value = constant / coeff
+
+    @pivots.each do |other, (other_rest, other_value)|
+      next unless (factor = other_rest.delete(name))
+
+      rest.each { |n, c| other_rest[n] = (other_rest[n] || 0r) - factor * c }
+      other_rest.reject! { |_, c| c.zero? }
+      @pivots[other] = [other_rest, other_value - factor * value]
+    end
+
+    @pivots[name] = [rest, value]
+  end
+
+  def value(name)
+    rest, value = @pivots[name]
+    return nil unless rest&.empty?
+
+    value
+  end
+end
 
 class Map
   def initialize
-    @map = Hash.new { |hash, key| hash[key] = [] }
-    @resolving = Set.new
-  end
-
-  def instructions = @map
-
-  def abs(x, y) = [x, y]
-
-  def from(x, y, other)
-    return nil unless (ox, oy = location(other))
-
-    [ox + x, oy + y]
-  end
-
-  def between(r1, r2)
-    return nil unless (x1, y1 = location(r1))
-    return nil unless (x2, y2 = location(r2))
-
-    [x1 + (x2 - x1) / 2, y1 + (y2 - y1) / 2]
-  end
-
-  def reflect(center, other)
-    return nil unless (x1, y1 = location(center))
-    return nil unless (x2, y2 = location(other))
-
-    [x1 * 2 - x2, y1 * 2 - y2]
+    @axes = [System.new, System.new]
   end
 
   def <<(instruction)
+    terms = Hash.new(0)
+
     case instruction
     when /is at/
       match = instruction.match(/^(?<key>[A-Z]+) is at (?<x>[\+\-]?\d+),(?<y>[\+\-]?\d+)/)
-      @map[match[:key]] << [method(:abs), match[:x].to_i, match[:y].to_i]
+      equation({ match[:key] => 1 }, match[:x].to_i, match[:y].to_i)
     when /is between/
       match = instruction.match(/^(?<key>[A-Z]+) is between (?<r1>[A-Z]+) and (?<r2>[A-Z]+)/)
-      @map[match[:key]] << [method(:between), match[:r1], match[:r2]]
-      @map[match[:r1]] << [method(:reflect), match[:key], match[:r2]]
-      @map[match[:r2]] << [method(:reflect), match[:key], match[:r1]]
+      terms[match[:key]] += 2
+      terms[match[:r1]] -= 1
+      terms[match[:r2]] -= 1
+      equation(terms, 0, 0)
     when /is [+-]\d+,[+-]\d+ from/
       match = instruction.match(/^(?<key>[A-Z]+) is (?<x>[\+\-]?\d+),(?<y>[\+\-]?\d+) from (?<rel>[A-Z]+)/)
-      @map[match[:key]] << [method(:from), match[:x].to_i, match[:y].to_i, match[:rel]]
-      @map[match[:rel]] << [method(:from), -match[:x].to_i, -match[:y].to_i, match[:key]]
+      terms[match[:key]] += 1
+      terms[match[:rel]] -= 1
+      equation(terms, match[:x].to_i, match[:y].to_i)
     else
       raise "Unknown instruction: #{instruction}"
     end
   end
 
   def location(key)
-    return nil if @resolving.include?(key)
-    @resolving << key
-    @map.fetch(key, []).each do |(method, *args)|
-      result = method.call(*args)
-      if result
-        @map[key] = [[method(:abs), result[0], result[1]]]
-        return result
-      end
-    end
-    nil
-  ensure
-    @resolving.delete(key)
+    x, y = @axes.map { |axis| axis.value(key) }
+    return nil unless x && y
+
+    [x.to_i, y.to_i]
+  end
+
+  def equation(terms, x, y)
+    @axes[0].add(terms, x)
+    @axes[1].add(terms, y)
   end
 end
 
-def solve(input, dest]
+def solve(input, dest)
   map = Map.new
   input.each_line(chomp: true) { |line| map << line }
-  pp map.instructions
 
   map.location(dest).join(',')
 end
